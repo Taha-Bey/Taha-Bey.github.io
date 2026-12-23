@@ -81,8 +81,14 @@ document.getElementById('bitir').onclick=function(){
   var url='https://wa.me/'+V.tel+'?text='+encodeURIComponent(mesaj);
   var k=document.getElementById('sonuc');
   k.style.display='block';
-  k.innerHTML='<h3>Doğru: '+d+' &nbsp; Yanlış: '+y+' &nbsp; Boş: '+b+'</h3><textarea id="m" rows="4" readonly></textarea><button id="kopya">📋 Sonucu Kopyala</button><a class="wa" href="'+url+'">WhatsApp\'ı Aç</a><p>"Bağlantılar burada açılamaz" uyarısı çıkarsa: <b>Sonucu Kopyala</b>\'ya basın, öğretmeninizin (+'+V.tel+') sohbetine yapıştırıp gönderin.</p>';
+  k.innerHTML='<h3>Doğru: '+d+' &nbsp; Yanlış: '+y+' &nbsp; Boş: '+b+'</h3><textarea id="m" rows="4" readonly></textarea><button id="paylas">📤 Paylaş</button><button id="kopya">📋 Sonucu Kopyala</button><a class="wa" href="'+url+'">WhatsApp\'ı Aç</a><p>"Bağlantılar burada açılamaz" uyarısı çıkarsa: <b>Sonucu Kopyala</b>\'ya basın, öğretmeninizin (+'+V.tel+') sohbetine yapıştırıp gönderin.</p>';
   document.getElementById('m').value=mesaj;
+  document.getElementById('paylas').onclick=function(){
+    var btn=this;
+    function olmadi(){btn.textContent='Paylaşım burada açılamadı: Sonucu Kopyala\'ya basın'}
+    if(!navigator.share){olmadi();return}
+    navigator.share({text:mesaj}).catch(function(e){if(e.name!=='AbortError')olmadi()});
+  };
   document.getElementById('kopya').onclick=function(){
     var m=document.getElementById('m');m.focus();m.select();m.setSelectionRange(0,999);
     this.textContent=document.execCommand('copy')?'Kopyalandı ✓':'Kutudaki yazıya uzun basıp kopyalayın';
