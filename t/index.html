@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:14px;font-family:sans-serif;background:#e8edfb;color:#111}
+h2{text-align:center}
+.bilgi,.uyari,.kart{background:#fff;border-radius:16px;padding:14px;margin-bottom:16px;box-shadow:0 6px 0 #b9c4e6,0 10px 18px #0002}
+.uyari{background:#ffe1e1;font-weight:bold}
+p{white-space:pre-wrap}
+#no{width:100%;font-size:22px;padding:14px;border:2px solid #1e3a8a;border-radius:12px}
+label{display:block;margin:12px 0}
+label input{position:absolute;opacity:0}
+label span{display:block;padding:15px;font-size:18px;border-radius:14px;background:#f4f6ff;box-shadow:0 5px 0 #9aa8d6;transition:.08s}
+input:checked+span{background:#1e3a8a;color:#fff;transform:translateY(4px);box-shadow:0 1px 0 #0b1740}
+button,.wa{display:block;width:100%;padding:18px;font-size:19px;font-weight:bold;border:0;border-radius:16px;background:#16a34a;color:#fff;box-shadow:0 7px 0 #0d6b30;text-align:center;text-decoration:none;margin-bottom:20px}
+button:active,.wa:active{transform:translateY(5px);box-shadow:0 2px 0 #0d6b30}
+button:disabled{opacity:.5}
+#sonuc{display:none}
+.ogretmen{text-align:right;font-weight:bold}
+textarea{width:100%;font-size:15px;padding:10px;margin-bottom:16px;border-radius:12px}
+</style></head><body>
+<h2 id="baslik"></h2>
+<div class="uyari" id="jsyok">Test yükleniyor... Bu yazı kaybolmazsa bağlantıyı Chrome veya Safari'de açın.</div>
+<div class="bilgi">📱 Okul numaranızı yazın, soruları işaretleyin ve en alttaki butona basın. Sonuç mesajını öğretmeninize <b>değiştirmeden</b> gönderin.</div>
+<div class="kart"><b>Okul Numarası</b><input id="no" inputmode="numeric" placeholder="Örn: 125"></div>
+<div id="sorular"></div>
+<p class="ogretmen" id="ogretmen"></p>
+<div class="kart" id="sonuc"></div>
+<button id="bitir" disabled>Testi Bitir ve Öğretmene Yolla</button>
+<script>
+var V;
+(async function(){
+  var uyari=document.getElementById('jsyok');
+  try{
+    var b=atob(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/'));
+    var u=Uint8Array.from(b,function(c){return c.charCodeAt(0)});
+    var akis=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));
+    var v=JSON.parse(await new Response(akis).text());
+    if(!/^\d+$/.test(v.tel)||!v.s.length)throw 0;
+    V=v;V.n=v.s.length;
+  }catch(e){
+    uyari.textContent=window.DecompressionStream?'Bağlantı eksik veya bozuk. Öğretmeninizin gönderdiği bağlantıya yeniden dokunun.':'Tarayıcınız eski. Bağlantıyı güncel Chrome veya Safari ile açın.';
+    return;
+  }
+  function ekle(ust,etiket,metin){var e=document.createElement(etiket);if(metin!==undefined)e.textContent=metin;ust.appendChild(e);return e}
+  document.title=V.a;
+  document.getElementById('baslik').textContent=V.a;
+  document.getElementById('ogretmen').textContent=V.o;
+  V.s.forEach(function(s,i){
+    var kart=ekle(document.getElementById('sorular'),'div');kart.className='kart';
+    var p=ekle(kart,'p');ekle(p,'b',(i+1)+'. ');p.appendChild(document.createTextNode(s[0]));
+    s.slice(1,5).forEach(function(sik,j){
+      var l=ekle(kart,'label'),r=ekle(l,'input');r.type='radio';r.name='s'+i;r.value='ABCD'[j];
+      var sp=ekle(l,'span');ekle(sp,'b','ABCD'[j]+' ');sp.appendChild(document.createTextNode(sik));
+    });
+  });
+  uyari.style.display='none';
+  document.getElementById('bitir').disabled=false;
+})();
+window.onhashchange=function(){location.reload()};
+var no=document.getElementById('no');
+no.oninput=function(){no.value=no.value.replace(/\D/g,'')};
+function kodla(m){
+  var h=0x811c9dc5;
+  for(var i=0;i<m.length;i++){h=Math.imul(h^m.charCodeAt(i),16777619)>>>0}
+  return ('0000000'+h.toString(16)).slice(-8);
+}
+document.getElementById('bitir').onclick=function(){
+  var okul=no.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');
+  if(!okul){alert('Lütfen okul numaranızı yazın.');no.focus();return}
+  var key=atob(V.anahtar),d=0,y=0,b=0;
+  for(var i=0;i<V.n;i++){
+    var s=document.querySelector('input[name=s'+i+']:checked');
+    if(!s)b++;else if(s.value===key[i])d++;else y++;
+  }
+  if(b&&!confirm(b+' soru boş. Yine de bitirilsin mi?'))return;
+  var kod=kodla([okul,V.kod,d,y,b,V.tuz].join('|'));
+  var mesaj='Test sonucum\n#SONUC#|'+[V.kod,okul,d,y,b,kod].join('|');
+  var url='https://wa.me/'+V.tel+'?text='+encodeURIComponent(mesaj);
+  var k=document.getElementById('sonuc');
+  k.style.display='block';
+  k.innerHTML='<h3>Doğru: '+d+' &nbsp; Yanlış: '+y+' &nbsp; Boş: '+b+'</h3><textarea id="m" rows="4" readonly></textarea><button id="kopya">📋 Sonucu Kopyala</button><a class="wa" href="'+url+'">WhatsApp\'ı Aç</a><p>"Bağlantılar burada açılamaz" uyarısı çıkarsa: <b>Sonucu Kopyala</b>\'ya basın, öğretmeninizin (+'+V.tel+') sohbetine yapıştırıp gönderin.</p>';
+  document.getElementById('m').value=mesaj;
+  document.getElementById('kopya').onclick=function(){
+    var m=document.getElementById('m');m.focus();m.select();m.setSelectionRange(0,999);
+    this.textContent=document.execCommand('copy')?'Kopyalandı ✓':'Kutudaki yazıya uzun basıp kopyalayın';
+  };
+  this.disabled=true;
+  var r=document.querySelectorAll('input');
+  for(var j=0;j<r.length;j++)r[j].disabled=true;
+  k.scrollIntoView();
+};
+</script></body></html>
