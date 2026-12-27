@@ -99,17 +99,12 @@ document.getElementById('bitir').onclick=function(){
   }
   if(b&&!geriYukleme&&!confirm(b+' soru boş. Yine de bitirilsin mi?'))return;
   var kod=kodla([okul,V.kod,d,y,b,V.tuz].join('|'));
-  var mesaj='Test sonucum\n#SONUC#|'+[V.kod,okul,d,y,b,kod].join('|');
+  var mesaj='Test sonucum\n#SONUC#|'+[V.kod,okul,d,y,b,kod].join('|')+'\n\nUygulamaya ekle: https://taha-bey.github.io/s/#'+[V.kod,okul,d,y,b,kod].join('.');
+  var url='https://wa.me/'+(V.tel||'')+'?text='+encodeURIComponent(mesaj);
   var k=document.getElementById('sonuc');
   k.style.display='block';
-  k.innerHTML='<h3>Doğru: '+d+' &nbsp; Yanlış: '+y+' &nbsp; Boş: '+b+'</h3><button id="yolla">Öğretmene Yolla</button><p id="durum">Açılan listeden WhatsApp\'ı ve öğretmeninizi seçin.</p><textarea id="m" rows="4" readonly></textarea><button id="kopya">📋 Sonucu Kopyala</button>';
+  k.innerHTML='<h3>Doğru: '+d+' &nbsp; Yanlış: '+y+' &nbsp; Boş: '+b+'</h3><a class="wa" href="'+url+'">Öğretmene Yolla</a><p>"Bağlantılar burada açılamaz" uyarısı çıkarsa <b>Sonucu Kopyala</b>\'ya basıp öğretmeninizin sohbetine yapıştırın.</p><textarea id="m" rows="5" readonly></textarea><button id="kopya">📋 Sonucu Kopyala</button>';
   document.getElementById('m').value=mesaj;
-  document.getElementById('yolla').onclick=function(){
-    function olmadi(){document.getElementById('durum').textContent='Dosya buradan gönderilemedi. "Sonucu Kopyala"ya basıp öğretmeninizin sohbetine yapıştırın.'}
-    var veri={files:[new File([mesaj],'sonuc_'+okul+'_'+V.kod+'.txt',{type:'text/plain'})]};
-    if(!navigator.canShare||!navigator.canShare(veri)){olmadi();return}
-    navigator.share(veri).catch(function(e){if(e.name!=='AbortError')olmadi()});
-  };
   document.getElementById('kopya').onclick=function(){
     var m=document.getElementById('m');m.focus();m.select();m.setSelectionRange(0,999);
     this.textContent=document.execCommand('copy')?'Kopyalandı ✓':'Kutudaki yazıya uzun basıp kopyalayın';
